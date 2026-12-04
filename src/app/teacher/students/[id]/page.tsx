@@ -6,7 +6,7 @@ import { stepStates, unitOf } from "@/lib/progress";
 import { historyOf } from "@/lib/history";
 import HistoryList from "@/components/HistoryList";
 import { allUnits } from "@/lib/content";
-import { CIRCLED, STEPS } from "@/lib/steps";
+import { ORDER, circ, stepInfo } from "@/lib/steps";
 import { kst } from "@/lib/dates";
 import { resetPin, saveStudent } from "@/app/actions/teacher";
 
@@ -32,11 +32,11 @@ export default async function StudentDetail({ params }: { params: { id: string }
           <h2 style={{ fontSize: 17 }}>{unit.id} · {unit.title} <span className="small muted">{unit.topic}</span></h2>
           <table className="t" style={{ minWidth: 0 }}>
             <tbody>
-              {STEPS.map((st) => {
-                const x = states[st.n - 1];
+              {ORDER.map(stepInfo).map((st, i) => {
+                const x = states[i];
                 return (
                   <tr key={st.n}>
-                    <td>{CIRCLED[st.n]} {st.title}</td>
+                    <td>{circ(st.n)} {st.title}</td>
                     <td className="small">{x.status === "done" ? <span className="ok">✓ {x.note}</span> : x.note || "—"}</td>
                   </tr>
                 );
@@ -64,7 +64,7 @@ export default async function StudentDetail({ params }: { params: { id: string }
           <form action={resetPin.bind(null, s.id)} className="card col">
             <h2 style={{ fontSize: 17 }}>PIN 다시 정하기</h2>
             <div className="row" style={{ flexWrap: "nowrap" }}>
-              <input name="pin" className="input" inputMode="numeric" maxLength={4} placeholder="새 PIN 4자리" />
+              <input name="pin" className="input en" maxLength={20} autoCapitalize="none" autoComplete="off" placeholder="새 PIN (영어 소문자 · 숫자 4~20자)" />
               <button className="btn sm">바꾸기</button>
             </div>
           </form>

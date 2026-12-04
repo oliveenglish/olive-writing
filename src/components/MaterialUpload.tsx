@@ -4,23 +4,24 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import { materialUploadUrl, saveMaterial } from "@/app/actions/content";
 
+const COMMON = "common";
+
 type Opt = { value: string; label: string; group: string };
 
-/** 교재 올리기: 파일은 브라우저에서 바로 Supabase 저장소로 (여러 개 한꺼번에) */
-export default function MaterialUpload({ folders, folder, students }: { folders: Opt[]; folder: string; students: { id: string; name: string }[] }) {
+/**
+ * 교재 올리기: 파일은 브라우저에서 바로 Supabase 저장소로 (여러 개 한꺼번에)
+ * 유닛 폴더 = 그 유닛을 하는 학생에게 바로 보여요 · 공통 자료 = 쌤만 봐요 (정답지 등)
+ */
+export default function MaterialUpload({ folders, folder }: { folders: Opt[]; folder: string; students?: { id: string; name: string }[] }) {
   const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
   const [target, setTarget] = useState(folder);
-  const [visible, setVisible] = useState("all");
-  const [picked, setPicked] = useState<string[]>([]);
-  const [isNew, setIsNew] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const groups = Array.from(new Set(folders.map((f) => f.group)));
 
   const send = async () => {
     if (!files.length) return setMsg({ ok: false, text: "파일을 골라 주세요." });
-    if (visible === "some" && !picked.length) return setMsg({ ok: false, text: "자료를 볼 학생을 골라 주세요." });
     setBusy(true);
     setMsg(null);
     const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
@@ -30,7 +31,7 @@ export default function MaterialUpload({ folders, folder, students }: { folders:
       if ("error" in u) { setMsg({ ok: false, text: `${f.name}: ${u.error}` }); break; }
       const { error } = await sb.storage.from("materials").uploadToSignedUrl(u.path, u.token, f, { contentType: f.type || "application/pdf" });
       if (error) { setMsg({ ok: false, text: `${f.name}: 올리지 못했어요 (${error.message})` }); break; }
-      const r = await saveMaterial({ path: u.path, title: f.name, size: f.size, folder: target, visible, studentIds: picked, isNew });
+      const r = await saveMaterial({ path: u.path, title: f.name, size: f.size, folder: target, visible: target === COMMON ? "teacher" : "all", studentIds: [], isNew: false });
       if (r.error) { setMsg({ ok: false, text: `${f.name}: ${r.error}` }); break; }
       ok++;
     }
@@ -50,7 +51,7 @@ export default function MaterialUpload({ folders, folder, students }: { folders:
         <b>{files.length ? `${files.length}개 골랐어요` : "눌러서 파일 고르기 (여러 개 가능)"}</b>
         <span className="small muted">{files.length ? files.map((f) => f.name).join(" · ") : "PDF · 사진 · 문서 · mp3"}</span>
       </label>
-      <div className="side2">
+      <div>
         <label className="field"><span>폴더</span>
           <select className="select" value={target} onChange={(e) => setTarget(e.target.value)} style={{ fontSize: 15 }}>
             {groups.map((g) => (
@@ -60,25 +61,8 @@ export default function MaterialUpload({ folders, folder, students }: { folders:
             ))}
           </select>
         </label>
-        <label className="field"><span>보이는 학생</span>
-          <select className="select" value={visible} onChange={(e) => setVisible(e.target.value)} style={{ fontSize: 15 }}>
-            <option value="all">전체 학생</option>
-            <option value="some">학생 고르기</option>
-            <option value="teacher">쌤만 보기 (정답지 등)</option>
-          </select>
-        </label>
       </div>
-      {visible === "some" && (
-        <div className="row" style={{ gap: 6 }}>
-          {students.map((s) => (
-            <label key={s.id} className="chip gray" style={{ cursor: "pointer", gap: 6, padding: "8px 12px", fontSize: 14 }}>
-              <input type="checkbox" checked={picked.includes(s.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, s.id] : picked.filter((x) => x !== s.id))} /> {s.name}
-            </label>
-          ))}
-          {!students.length && <span className="small muted">학생이 아직 없어요.</span>}
-        </div>
-      )}
-      <label className="row" style={{ gap: 8, fontSize: 15 }}><input type="checkbox" checked={isNew} onChange={(e) => setIsNew(e.target.checked)} style={{ width: 20, height: 20 }} />학생 화면에 &quot;NEW&quot; 표시하기 (2주 동안)</label>
+      <div className="small muted">{target === COMMON ? "공통 자료는 쌤만 봐요 (정답지 등)." : "이 유닛을 하고 있는 학생의 '교재 준비'에 바로 보여요."}</div>
       <button type="button" className="btn" disabled={busy} onClick={send}>{busy ? "올리는 중…" : "올리기"}</button>
       {msg && <div className={`bubble ${msg.ok ? "ok" : "no"}`}>{msg.text}</div>}
     </div>

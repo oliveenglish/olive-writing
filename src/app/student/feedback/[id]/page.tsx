@@ -24,7 +24,7 @@ export default async function FeedbackPage({ params }: { params: { id: string } 
 
   let next: { href: string; label: string } | null = null;
   if (current && p.decision === "redo") next = { href: `/student/proof/${p.step}`, label: "다시 써서 사진 올리기" };
-  else if (current && p.step === 5) next = { href: "/student/proof/7", label: "⑦ 첨삭 보고 다시 쓰러 가기" };
+  else if (current && p.step === 5) next = { href: "/student/proof/7", label: "⑦ '다시 쓰기' 종이에 쓰러 가기" };
 
   return (
     <div className="app">

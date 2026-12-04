@@ -104,7 +104,8 @@ export async function stepStates(studentId: string, unitId: string): Promise<Ste
   let step7 = proof(7);
   if (step7.status === "todo" && step6.status !== "done") step7 = { n: 7, status: "locked", note: "첨삭을 확인하면 열려요" };
 
-  return [app(1, wordKeys, "w", WORD_ACTS), proof(2), step3, step4, proof(5), step6, step7];
+  // 순서: ① 교재 준비(n 0) · ② 단어(n 1) · ③ 영상 · ④ 문장 · ⑤ 숙제 · ⑥ 첨삭 확인 · ⑦ 다시 쓰기 (예전 ② 단어 쓰기 인증은 뺐어요)
+  return [prepState(checks), app(1, wordKeys, "w", WORD_ACTS), step3, step4, proof(5), step6, step7];
 }
 
 /** 시작 전 '교재 준비' (7단계와 따로 · 번호 없이 맨 위) */
@@ -112,15 +113,25 @@ export function prepState(checks: Map<string, unknown>): StepState {
   return checks.has(PREP_KEY) ? { n: 0, status: "done", note: "준비 완료" } : { n: 0, status: "todo", note: "" };
 }
 
-/** 쌤 공지 (학생 홈 맨 위) · 따로 표를 만들지 않고 unit_guides의 'notice:쌤ID' 줄에 넣어요 */
+/**
+ * 쌤 공지 (학생 홈 맨 위) · 따로 표를 만들지 않고 unit_guides 줄에 넣어요
+ *   전체 학생: 'notice:쌤ID' · 학생 한 명: 'notice:s:학생ID'
+ */
 export const noticeId = (teacherId: string) => `notice:${teacherId}`;
-export async function noticeFor(student: { class_id: string | null }): Promise<{ text: string; at: string | null } | null> {
-  if (!student.class_id) return null;
-  const { data: c } = await db().from("classes").select("teacher_id").eq("id", student.class_id).maybeSingle();
-  if (!c) return null;
-  const { data, error } = await db().from("unit_guides").select("homework,updated_at").eq("unit_id", noticeId(c.teacher_id as string)).maybeSingle();
-  if (error || !data?.homework) return null;
-  return { text: data.homework as string, at: (data.updated_at as string) ?? null };
+export const studentNoticeId = (studentId: string) => `notice:s:${studentId}`;
+export type Notice = { text: string; at: string | null; mine: boolean };
+export async function noticeFor(student: { id: string; class_id: string | null }): Promise<Notice[]> {
+  const ids = [studentNoticeId(student.id)];
+  if (student.class_id) {
+    const { data: c } = await db().from("classes").select("teacher_id").eq("id", student.class_id).maybeSingle();
+    if (c) ids.push(noticeId(c.teacher_id as string));
+  }
+  const { data, error } = await db().from("unit_guides").select("unit_id,homework,updated_at").in("unit_id", ids);
+  if (error) return [];
+  return ((data as { unit_id: string; homework: string | null; updated_at: string | null }[]) ?? [])
+    .filter((r) => r.homework)
+    .map((r) => ({ text: r.homework!, at: r.updated_at, mine: r.unit_id.startsWith("notice:s:") }))
+    .sort((x, y) => Number(y.mine) - Number(x.mine));
 }
 
 /** 쌤이 확인 · 첨삭했는데 학생이 아직 안 본 것 (지난 유닛 것도 포함) */

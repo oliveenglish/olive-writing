@@ -23,7 +23,8 @@ export async function loginAny(s: FormState, fd: FormData): Promise<FormState> {
 
 export async function loginStudent(_: FormState, fd: FormData): Promise<FormState> {
   const username = String(fd.get("username") || "").trim().toLowerCase();
-  const pin = String(fd.get("pin") || "").trim();
+  // PIN은 영어 소문자 · 숫자 (휴대폰이 첫 글자를 대문자로 바꿔도 맞게 소문자로)
+  const pin = String(fd.get("pin") || "").trim().toLowerCase();
   if (!username || !pin) return { error: "아이디와 PIN을 입력해 주세요." };
   const { error } = await serverClient().auth.signInWithPassword({ email: studentEmail(username), password: studentPassword(pin) });
   if (error) return { error: "아이디나 PIN이 맞지 않아요. 기억이 안 나면 쌤에게 물어봐요." };

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireStudent } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { latestProofs, signedUrl, unitOf } from "@/lib/progress";
-import { STEPS } from "@/lib/steps";
+import { STEPS, circ } from "@/lib/steps";
 import SubTop from "@/components/SubTop";
 import ProofUpload from "@/components/ProofUpload";
 
@@ -13,7 +13,7 @@ export const maxDuration = 30;
 const GUIDE: Record<number, string> = {
   2: "워크북에 이번 유닛 단어를 쓰고, 쓴 쪽을 사진으로 찍어 올려요. 글씨가 잘 보이게 밝은 곳에서 찍어요.",
   5: "이번 유닛 워크시트 과제를 하고, 한 쪽씩 사진을 찍어 한 번에 올려요 (최대 10장). 마감 날 밤 10시까지 올리면 쌤이 빨간 펜으로 첨삭해 줘요.",
-  7: "쌤 첨삭을 보고 워크북에 다시 쓴 다음 사진을 올려요.",
+  7: "쌤 첨삭을 보고 워크북의 '다시 쓰기' 종이에 고쳐 쓴 다음, 그 종이를 사진으로 올려요. (원래 쓴 쪽에 고쳐 쓰지 말고 '다시 쓰기' 종이에 새로 써요)",
 };
 
 export default async function ProofPage({ params }: { params: { step: string } }) {
@@ -35,7 +35,7 @@ export default async function ProofPage({ params }: { params: { step: string } }
 
   return (
     <div className="app">
-      <SubTop back="/student" small={`${unit.id} · ${["", "①", "②", "③", "④", "⑤", "⑥", "⑦"][step]}`} title={info.title} />
+      <SubTop back="/student" small={`${unit.id} · ${circ(step)}`} title={info.title} />
       <main className="main">
         {step === 7 && (
           locked ? (
@@ -70,7 +70,7 @@ export default async function ProofPage({ params }: { params: { step: string } }
 
         {!locked && (
           <section className="card col" style={step === 7 ? { background: "var(--tint)", border: "none" } : undefined}>
-            <span className="label" style={{ color: "var(--olive)" }}>{step === 7 ? "워크북에 다시 쓰고 인증해요" : "숙제"}</span>
+            <span className="label" style={{ color: "var(--olive)" }}>{step === 7 ? "워크북 '다시 쓰기' 종이에 써서 인증해요" : "숙제"}</span>
             <div style={{ fontSize: 14, lineHeight: 1.6 }}>{GUIDE[step]}</div>
           </section>
         )}

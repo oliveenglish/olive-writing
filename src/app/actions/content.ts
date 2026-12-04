@@ -5,7 +5,8 @@ import { db } from "@/lib/supabase";
 import { getUnit } from "@/lib/content";
 import { cleanUrl } from "@/lib/zoom";
 import { COMMON, MAT_BUCKET } from "@/lib/materials";
-import { noticeId } from "@/lib/progress";
+import { noticeId, studentNoticeId } from "@/lib/progress";
+import { myStudents } from "@/lib/teacher";
 
 /* ───── 영상 강의 · 숙제 안내 (유닛마다 하나) ───── */
 export async function saveGuide(unitId: string, _: { msg?: string; ok?: boolean } | undefined, fd: FormData): Promise<{ msg: string; ok: boolean }> {
@@ -34,13 +35,23 @@ export async function saveGuide(unitId: string, _: { msg?: string; ok?: boolean 
 export async function saveNotice(_: { msg?: string; ok?: boolean } | undefined, fd: FormData): Promise<{ msg: string; ok: boolean }> {
   const me = await requireTeacher();
   const text = String(fd.get("notice") || "").trim().slice(0, 1000) || null;
+  const to = String(fd.get("to") || "all");
+  let id = noticeId(me.id);
+  let who = "모든 학생";
+  if (to !== "all") {
+    const { students } = await myStudents(me.id);
+    const st = students.find((x) => x.id === to);
+    if (!st) return { ok: false, msg: "학생을 찾을 수 없어요." };
+    id = studentNoticeId(st.id);
+    who = `${st.name} 학생`;
+  }
   const { error } = await db()
     .from("unit_guides")
-    .upsert({ unit_id: noticeId(me.id), teacher_id: me.id, homework: text, updated_at: new Date().toISOString() }, { onConflict: "unit_id" });
+    .upsert({ unit_id: id, teacher_id: me.id, homework: text, updated_at: new Date().toISOString() }, { onConflict: "unit_id" });
   if (error) return { ok: false, msg: "저장하지 못했어요: " + error.message };
   revalidatePath("/teacher");
   revalidatePath("/student");
-  return { ok: true, msg: text ? "공지를 올렸어요. 학생 홈 맨 위에 보여요." : "공지를 내렸어요." };
+  return { ok: true, msg: text ? `${who}에게 공지를 올렸어요. 학생 홈 맨 위에 보여요.` : `${who} 공지를 내렸어요.` };
 }
 
 /* ───── 교재 폴더 ───── */

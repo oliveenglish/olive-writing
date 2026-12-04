@@ -16,11 +16,11 @@ export async function makeStudent(_: MakeStudentState, fd: FormData): Promise<Ma
   const name = String(fd.get("name") || "").trim();
   const grade = String(fd.get("grade") || "").trim() || null;
   const username = String(fd.get("username") || "").trim().toLowerCase();
-  const pin = String(fd.get("pin") || "").trim();
+  const pin = String(fd.get("pin") || "").trim().toLowerCase();
   const unit = String(fd.get("unit") || "");
   if (!name || !username || !pin) return { error: "이름 · 아이디 · PIN을 채워 주세요." };
   if (!/^[a-z0-9_]{3,20}$/.test(username)) return { error: "아이디는 영어 소문자 · 숫자 3~20자로 만들어요. (예: minji01)" };
-  if (!/^\d{4}$/.test(pin)) return { error: "PIN은 숫자 4자리예요." };
+  if (!/^[a-z0-9]{4,20}$/.test(pin)) return { error: "PIN은 영어 소문자 · 숫자 4~20자로 만들어요. (예: 1234 · olive7)" };
   const { data: taken } = await db().from("profiles").select("id").eq("username", username).maybeSingle();
   if (taken) return { error: `'${username}'은(는) 이미 있는 아이디예요. 다른 아이디로 해 주세요.` };
   // 반은 하나만 써요: 쌤의 첫 반 (없으면 '내 학생' 반을 만들어요)
@@ -97,8 +97,8 @@ export async function saveZoom(_: { msg?: string } | undefined, fd: FormData): P
 
 export async function resetPin(studentId: string, fd: FormData) {
   await requireTeacher();
-  const pin = String(fd.get("pin") || "").trim();
-  if (!/^\d{4}$/.test(pin)) return;
+  const pin = String(fd.get("pin") || "").trim().toLowerCase();
+  if (!/^[a-z0-9]{4,20}$/.test(pin)) return;
   await db().auth.admin.updateUserById(studentId, { password: studentPassword(pin) });
   revalidatePath(`/teacher/students/${studentId}`);
 }

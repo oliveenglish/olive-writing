@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireStudent } from "@/lib/auth";
 import { checksOf, unitOf } from "@/lib/progress";
-import { COMMON, isFresh, materialUrl, materialsFor } from "@/lib/materials";
+import { materialUrl, materialsFor } from "@/lib/materials";
 import { PREP, PREP_KEY, PROOF5_PARTS } from "@/lib/steps";
 import SubTop from "@/components/SubTop";
 import PrepDone from "@/components/PrepDone";
@@ -14,8 +14,7 @@ const kb = (n: number | null) => (!n ? "" : n > 1024 * 1024 ? `${(n / 1024 / 102
 export default async function PrepPage() {
   const me = await requireStudent();
   const unit = unitOf(me);
-  const [all, checks] = await Promise.all([materialsFor(me), checksOf(me.id, unit.id)]);
-  const mats = all.filter((m) => m.folder === unit.id || m.folder === COMMON);
+  const [mats, checks] = await Promise.all([materialsFor(me), checksOf(me.id, unit.id)]);
   const urls = await Promise.all(mats.map(materialUrl));
   return (
     <div className="app">
@@ -27,8 +26,8 @@ export default async function PrepPage() {
           {mats.map((m, i) => (
             <a key={m.id} href={urls[i] ?? "#"} target="_blank" rel="noreferrer" className="file">
               <span style={{ flex: 1, minWidth: 0 }}>
-                <b>{m.title}</b>{isFresh(m) && <span className="newdot">NEW</span>}
-                <span className="small muted" style={{ display: "block" }}>{m.folder === COMMON ? "공통 자료" : unit.id} · {kb(m.size)}</span>
+                <b>{m.title}</b>
+                <span className="small muted" style={{ display: "block" }}>{unit.id} · {kb(m.size)}</span>
               </span>
               <span className="go">받기</span>
             </a>

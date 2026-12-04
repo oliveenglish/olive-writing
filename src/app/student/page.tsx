@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { requireStudent } from "@/lib/auth";
-import { checksOf, feedbackText, guideOf, latestProofs, noticeFor, prepState, signedUrl, stepStates, unitOf, unseenFeedback } from "@/lib/progress";
+import { checksOf, feedbackText, guideOf, latestProofs, noticeFor, signedUrl, stepStates, unitOf, unseenFeedback } from "@/lib/progress";
 import { getUnit, setCount, wordsOf } from "@/lib/content";
-import { PREP, SENT_ACTS, STEPS, WORD_ACTS, sentKey, wordKey, type StepState } from "@/lib/steps";
-import { COMMON, embedUrl, isFresh, materialsFor } from "@/lib/materials";
+import { NUM, ORDER, SENT_ACTS, STEPS, WORD_ACTS, circ, sentKey, stepInfo, wordKey, type StepState } from "@/lib/steps";
+import { embedUrl, materialsFor } from "@/lib/materials";
 import { ICheck } from "@/components/Icons";
 import StudentShell from "@/components/StudentShell";
 import VideoDone from "@/components/VideoDone";
@@ -22,22 +22,20 @@ export default async function StudentHome() {
     materialsFor(me),
     noticeFor(me),
   ]);
-  const prep = prepState(checks);
   const st = new Map(states.map((s) => [s.n, s]));
   const done = states.filter((s) => s.status === "done").length;
-  const next = [prep, ...states].find((s) => s.status !== "done" && s.status !== "wait" && s.status !== "locked")?.n;
+  const next = states.find((s) => s.status !== "done" && s.status !== "wait" && s.status !== "locked")?.n;
   const sets = setCount(unit.id);
   const totalWords = wordsOf(unit.id).length;
   const p5 = proofs.get(5);
   const [p5Photo, p5Markup] = await Promise.all([signedUrl(p5?.photo_path), signedUrl(p5?.markup_path)]);
   const video = embedUrl(guide?.video_url);
-  const unitMats = mats.filter((m) => m.folder === unit.id || m.folder === COMMON);
-  const newMats = unitMats.filter(isFresh);
+  const unitMats = mats;
 
   const href = (n: number): string | null => {
     if (n === 0) return "/student/prep";
     if (n === 1) return "/student/words";
-    if (n === 2 || n === 5 || n === 7) return `/student/proof/${n}`;
+    if (n === 5 || n === 7) return `/student/proof/${n}`;
     if (n === 3) return "#video";
     if (n === 4) return "/student/sentences";
     if (n === 6) return p5 && p5.status === "returned" ? `/student/feedback/${p5.id}` : null;
@@ -54,14 +52,14 @@ export default async function StudentHome() {
   };
   const WHERE: Record<string, string> = { 준비: "w-book", 앱: "w-app", 워크북: "w-book", 영상: "w-video", 첨삭: "w-fb" };
   const row = (s: StepState) => {
-    const step = s.n === 0 ? { ...PREP, n: 0 } : STEPS[s.n - 1];
+    const step = stepInfo(s.n);
     const cls = `task ${s.status === "done" ? "done" : s.status === "again" || s.status === "new" ? "again" : s.status === "locked" ? "locked" : s.n === next ? "next" : ""}`;
     const inner = (
       <>
-        <span className="num">{s.status === "done" ? <ICheck /> : s.n === 0 ? "준비" : s.n}</span>
+        <span className="num">{s.status === "done" ? <ICheck /> : NUM[s.n]}</span>
         <span className={`where ${WHERE[step.where]}`}>{step.where}</span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span className="tt">{step.title}{(s.fresh || (s.n === 0 && newMats.length > 0 && s.status !== "done")) && <span className="newdot">NEW</span>}</span>
+          <span className="tt">{step.title}{s.fresh && <span className="newdot">NEW</span>}</span>
           <span className="nn">{s.note || step.sub}</span>
         </span>
         {chip(s)}
@@ -74,7 +72,7 @@ export default async function StudentHome() {
   const setDone = (prefix: "w" | "s", set: number) =>
     (prefix === "w" ? WORD_ACTS : SENT_ACTS).filter((a) => checks.has(prefix === "w" ? wordKey(set, a.key) : sentKey(set, a.key))).length;
 
-  const now = states.find((x) => x.status !== "done")?.n ?? 7;
+  const now = NUM[states.find((x) => x.status !== "done")?.n ?? 7];
   return (
     <StudentShell me={me} on="home" done={done}>
       <header className="shead">
@@ -84,12 +82,12 @@ export default async function StudentHome() {
         </div>
         <span className="spill">{unit.id} · 7단계 중 {now}단계</span>
       </header>
-        {notice && (
-          <section className="tnotice">
-            <span className="spill teal">공지</span>
-            <div className="tnotice-body">{notice.text}</div>
+        {notice.map((n, i) => (
+          <section key={i} className="tnotice">
+            <span className="spill teal">{n.mine ? "나에게" : "공지"}</span>
+            <div className="tnotice-body">{n.text}</div>
           </section>
-        )}
+        ))}
         {fresh.length > 0 && (
           <section className="notice">
             <div className="row" style={{ gap: 8, fontWeight: 900, color: "var(--head)" }}>
@@ -101,7 +99,7 @@ export default async function StudentHome() {
                 <Link key={p.id} href={`/student/feedback/${p.id}`} className={`fb ${t.tone}`}>
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span className="tt">{t.title}</span>
-                    <span className="nn">{(getUnit(p.unit_id)?.id ?? p.unit_id)} · {STEPS[p.step - 1].title}{p.comment ? ` · 쌤: ${p.comment}` : ""}</span>
+                    <span className="nn">{(getUnit(p.unit_id)?.id ?? p.unit_id)} · {circ(p.step)} {STEPS[p.step - 1].title}{p.comment ? ` · 쌤: ${p.comment}` : ""}</span>
                   </span>
                   <span className="go">보기</span>
                 </Link>
@@ -114,15 +112,15 @@ export default async function StudentHome() {
         <section className="scard col">
           <div className="row" style={{ justifyContent: "space-between" }}>
             <h2 className="sh2">과제 목록 · {unit.id}</h2>
-            <span className="row" style={{ gap: 6 }}><span className="spill dark">해야 할 과제 {8 - done - (prep.status === "done" ? 1 : 0)}</span><span className="spill line">완료 {done + (prep.status === "done" ? 1 : 0)}</span></span>
+            <span className="row" style={{ gap: 6 }}><span className="spill dark">해야 할 과제 {7 - done}</span><span className="spill line">완료 {done}</span></span>
           </div>
-          <div className="tasks">{[prep, ...states].map(row)}</div>
+          <div className="tasks">{states.map(row)}</div>
           <details className="howto">
             <summary>한 유닛 공부 순서 자세히 보기</summary>
             <ol className="howlist">
-              {[{ ...PREP, n: 0 }, ...STEPS].map((s) => (
+              {ORDER.map(stepInfo).map((s) => (
                 <li key={s.n} className={WHERE[s.where]}>
-                  <b className="hw">{s.n === 0 ? "준비" : `${s.n} ${s.where}`}</b>
+                  <b className="hw">{NUM[s.n]} {s.where}</b>
                   <b className="ht">{s.title.replace("앱 ", "").replace("워크북 ", "")}</b>
                   <span className="hr">{s.rule}</span>
                 </li>
@@ -135,7 +133,7 @@ export default async function StudentHome() {
         {/* 한 화면 학습 칸 */}
         <div className="homegrid">
           <section className="scard col">
-            <div className="row" style={{ justifyContent: "space-between" }}><h2 className="sh2">① 단어 학습</h2><span className="small muted">단어 {totalWords}개</span></div>
+            <div className="row" style={{ justifyContent: "space-between" }}><h2 className="sh2">② 단어 학습</h2><span className="small muted">단어 {totalWords}개</span></div>
             {Array.from({ length: sets }, (_, i) => i + 1).map((s) => (
               <div key={s} className="row" style={{ flexWrap: "nowrap" }}>
                 <span className="small" style={{ width: 52, fontWeight: 800 }}>Set {s}</span>
@@ -183,7 +181,16 @@ export default async function StudentHome() {
               {guide?.homework || "이번 유닛에서 한 과제(문장 연습 1 · 2, 문장 쓰기, 영작 연습, 서술형 확장 1 · 2 · 3)를 모두 사진으로 찍어 ⑤에 올려요.\n마감 날 밤 10시까지 올리면 쌤이 첨삭해 줘요."}
             </div>
             {unitMats.length > 0 && <Link href="/student/prep" className="small" style={{ fontWeight: 800 }}>이번 유닛 교재 {unitMats.length}개 다시 받기</Link>}
-            <Link href="/student/proof/5" className="btn sm">⑤ 숙제 사진 올리기</Link>
+            {!p5 ? (
+              <Link href="/student/proof/5" className="btn sm">⑤ 숙제 사진 올리기</Link>
+            ) : p5.status === "submitted" ? (
+              <div className="row" style={{ justifyContent: "space-between" }}>
+                <span className="bubble ok" style={{ flex: 1 }}>⑤ 올렸어요 ✓ 쌤이 첨삭하고 있어요</span>
+                <Link href="/student/proof/5" className="btn ghost sm">사진 바꾸기</Link>
+              </div>
+            ) : (
+              <div className="bubble ok">⑤ 숙제 완료 ✓ 쌤 첨삭이 왔어요. 아래에서 확인해요</div>
+            )}
           </section>
 
           <section className="scard col span2">
@@ -212,7 +219,7 @@ export default async function StudentHome() {
                 {p5.comment && <div className="card tint small" style={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}><b>쌤 한마디</b> · {p5.comment}</div>}
                 <div className="grid2">
                   <Link href={`/student/feedback/${p5.id}`} className="btn ghost sm">⑥ 첨삭 자세히 보기</Link>
-                  <Link href="/student/proof/7" className="btn sm">⑦ 다시 쓴 글 올리기</Link>
+                  <Link href="/student/proof/7" className="btn sm">⑦ '다시 쓰기' 종이 올리기</Link>
                 </div>
               </>
             )}

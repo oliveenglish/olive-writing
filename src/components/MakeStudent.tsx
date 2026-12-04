@@ -24,7 +24,7 @@ export default function MakeStudent({ units, siteUrl }: { units: Unit[]; siteUrl
           <label className="field"><span>이름</span><input name="name" className="input" placeholder="김민지" /></label>
           <label className="field"><span>학년 (선택)</span><input name="grade" className="input" placeholder="G4 · 초5" /></label>
           <label className="field"><span>아이디 (영어 소문자 · 숫자)</span><input name="username" className="input en" placeholder="minji01" autoCapitalize="none" autoComplete="off" /></label>
-          <label className="field"><span>PIN (숫자 4자리)</span><input name="pin" className="input" inputMode="numeric" maxLength={4} placeholder="1234" autoComplete="off" /></label>
+          <label className="field"><span>PIN (영어 소문자 · 숫자 4~20자)</span><input name="pin" className="input en" maxLength={20} placeholder="1234 · olive7" autoCapitalize="none" autoComplete="off" /></label>
           <label className="field"><span>시작 유닛</span>
             <select name="unit" className="select" defaultValue={units[0]?.id}>
               {stages.map((st) => (

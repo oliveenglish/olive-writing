@@ -88,7 +88,7 @@ export default function ProofUpload({ unitId, step, again }: { unitId: string; s
       )}
       <label className="btn ghost block" style={{ cursor: "pointer" }}>
         <ICamera size={20} />
-        {files.length ? `사진 더 넣기 (최대 ${PROOF_MAX}장)` : again ? "다시 쓴 쪽 사진 올리기" : "사진 찍기 · 고르기"}
+        {files.length ? `사진 더 넣기 (최대 ${PROOF_MAX}장)` : again ? "'다시 쓰기' 종이 사진 올리기" : "사진 찍기 · 고르기"}
         <input type="file" accept="image/*" multiple hidden onChange={(e) => { setFiles([...files, ...Array.from(e.target.files ?? [])].slice(0, PROOF_MAX)); setMsg(null); e.target.value = ""; }} />
       </label>
       {files.length > 0 && (

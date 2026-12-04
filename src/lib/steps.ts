@@ -14,7 +14,7 @@ export const STEPS: Step[] = [
   { n: 4, type: "app", where: "앱", title: "앱 문장 연습", sub: "10문장씩 · 듣고 쉐도잉 · 덩어리 배열", rule: "듣고 따라 말한 뒤 덩어리를 배열해요" },
   { n: 5, type: "proof", where: "워크북", title: "숙제 · 내 글 쓰기 인증", sub: "워크북 숙제와 내 글 쓰기를 하고 사진 올리기", rule: "마감 날 밤 10시까지 사진을 올려요" },
   { n: 6, type: "check", where: "첨삭", title: "쌤 첨삭 확인", sub: "내 사진과 쌤 첨삭본을 나란히 보고 왜 틀렸는지 확인", rule: "원본과 첨삭본을 비교해 틀린 이유를 찾아요" },
-  { n: 7, type: "proof", where: "워크북", title: "다시 쓰기 인증", sub: "쌤 첨삭을 보고 다시 써서 사진 올리기", rule: "고친 글을 다시 써서 인증하면 유닛 끝!" },
+  { n: 7, type: "proof", where: "워크북", title: "다시 쓰기 인증", sub: "쌤 첨삭을 보고 워크북의 '다시 쓰기' 종이에 써서 사진 올리기", rule: "'다시 쓰기' 종이에 고쳐 쓰고 인증하면 유닛 끝!" },
 ];
 /** 시작 전 준비: 이번 유닛 교재(워크시트)를 받아 인쇄하기 · 7단계 번호는 그대로 두고 맨 위에 '준비'로 보여요 */
 export const PREP = { where: "준비", title: "교재 준비", sub: "이번 유닛 워크시트를 내려받아 인쇄하기", rule: "워크시트를 인쇄하고 필기구를 챙겨요" };
@@ -26,6 +26,19 @@ export const PROOF5_PARTS = ["문장 연습 1 · 2", "문장 쓰기", "영작 �
 export const PROOF_MAX = 10;
 
 export const CIRCLED = ["", "①", "②", "③", "④", "⑤", "⑥", "⑦"];
+
+/**
+ * 지금 쓰는 순서 (2026-12-04): ① 교재 준비 → ② 앱 단어 학습 → ③ 영상 강의 → ④ 앱 문장 연습
+ *   → ⑤ 숙제 · 내 글 쓰기 → ⑥ 쌤 첨삭 확인 → ⑦ 다시 쓰기
+ * '워크북 단어 쓰기 인증'(예전 n=2)은 뺐어요. 안의 번호(n)는 예전 그대로 두고 화면 번호만 바꿔요
+ * (n 0 = 교재 준비 · 예전 기록의 step 번호가 그대로 맞게).
+ */
+export const ORDER = [0, 1, 3, 4, 5, 6, 7] as const;
+/** 안의 번호 n → 화면 번호 */
+export const NUM: Record<number, number> = { 0: 1, 1: 2, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7 };
+export const circ = (n: number) => CIRCLED[NUM[n]];
+export type StepInfo = { n: number; where: string; title: string; sub: string; rule: string };
+export const stepInfo = (n: number): StepInfo => (n === 0 ? { n: 0, ...PREP } : STEPS[n - 1]);
 export const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 
 /** 예전 수업 반 (화 · 목 / 월 · 수) — 학생 정보에 남아 있어요. 화면에는 쓰지 않아요. */

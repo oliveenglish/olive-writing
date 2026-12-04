@@ -4,10 +4,10 @@ import { requireTeacher } from "@/lib/auth";
 import { myStudents, pendingCount } from "@/lib/teacher";
 import { stepStates, unitOf } from "@/lib/progress";
 import { allUnits } from "@/lib/content";
-import { CIRCLED, STEPS, type StepState } from "@/lib/steps";
+import { ORDER, circ, stepInfo, type StepState } from "@/lib/steps";
 import MakeStudent from "@/components/MakeStudent";
 import NoticeForm from "@/components/NoticeForm";
-import { noticeId } from "@/lib/progress";
+import { noticeId, studentNoticeId } from "@/lib/progress";
 import { mb, storageUsage } from "@/lib/storage";
 import { db } from "@/lib/supabase";
 
@@ -37,7 +37,7 @@ export default async function Progress() {
   const [pending, { data: g }, { data: nt }, usage] = await Promise.all([
     pendingCount(me.id),
     db().from("unit_guides").select("unit_id,video_url"),
-    db().from("unit_guides").select("homework").eq("unit_id", noticeId(me.id)).maybeSingle(),
+    db().from("unit_guides").select("unit_id,homework").in("unit_id", [noticeId(me.id), ...students.map((s) => studentNoticeId(s.id))]),
     storageUsage(),
   ]);
   const pct = usage ? Math.min(100, Math.round((usage.used / usage.limit) * 100)) : 0;
@@ -63,13 +63,17 @@ export default async function Progress() {
           </div>
         )}
       </div>
+      <NoticeForm
+        students={students.map((s) => ({ id: s.id, name: s.name }))}
+        texts={Object.fromEntries(((nt as { unit_id: string; homework: string | null }[]) ?? []).filter((r) => r.homework).map((r) => [r.unit_id === noticeId(me.id) ? "all" : r.unit_id.replace("notice:s:", ""), r.homework as string]))}
+      />
       <div className="tablebox">
         <table className="t">
           <thead>
             <tr>
               <th>학생</th>
               <th>유닛</th>
-              {STEPS.map((st) => <th key={st.n}>{CIRCLED[st.n]} {st.title.replace("앱 ", "").replace(" 인증", "").replace("워크북 ", "")}</th>)}
+              {ORDER.map(stepInfo).map((st) => <th key={st.n}>{circ(st.n)} {st.title.replace("앱 ", "").replace(" 인증", "").replace("워크북 ", "")}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -87,7 +91,7 @@ export default async function Progress() {
         </table>
       </div>
       <div className="small muted">⑦ 다시 쓰기를 ✓ 확인하면 그 학생은 다음 유닛으로 넘어가요. 학생 이름을 누르면 유닛 · PIN을 바꿀 수 있어요.</div>
-      <NoticeForm text={(nt?.homework as string | null) ?? null} />
+
       <MakeStudent units={allUnits().map((u) => ({ id: u.id, title: u.title, stage: u.stage }))} siteUrl={host ? `https://${host}` : undefined} />
     </>
   );

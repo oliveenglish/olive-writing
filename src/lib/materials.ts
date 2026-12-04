@@ -28,12 +28,13 @@ export async function materialUrl(m: Material): Promise<string | null> {
   return data?.signedUrl ?? null;
 }
 
-/** 학생이 볼 수 있는 자료 (그 학생 반 쌤이 올린 것 중 '전체' 또는 이 학생을 고른 것) */
-export async function materialsFor(student: { id: string; class_id: string | null }): Promise<Material[]> {
+/** 학생이 볼 수 있는 자료: 지금 하는 유닛 폴더만 (공통 자료 · '쌤만 보기'는 안 보여요 · 예전에 학생을 골라 올린 것은 그 학생만) */
+export async function materialsFor(student: { id: string; class_id: string | null; current_unit?: string | null }): Promise<Material[]> {
   if (!student.class_id) return [];
   const { data: c } = await db().from("classes").select("teacher_id").eq("id", student.class_id).maybeSingle();
   if (!c) return [];
-  const { data, error } = await db().from("materials").select("*").eq("teacher_id", c.teacher_id).neq("visible", "teacher").order("created_at", { ascending: false });
+  const unitId = (getUnit(student.current_unit ?? null) ?? allUnits()[0]).id;
+  const { data, error } = await db().from("materials").select("*").eq("teacher_id", c.teacher_id).eq("folder", unitId).neq("visible", "teacher").order("created_at", { ascending: false });
   if (error) return [];
   return ((data as Material[]) ?? []).filter((m) => m.visible === "all" || (m.student_ids ?? []).includes(student.id));
 }

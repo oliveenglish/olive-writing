@@ -3,7 +3,7 @@ import { requireTeacher } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { allUnits, getUnit } from "@/lib/content";
 import { myStudents } from "@/lib/teacher";
-import { COMMON, folderName, isFresh, materialUrl, type Material } from "@/lib/materials";
+import { COMMON, folderName, materialUrl, type Material } from "@/lib/materials";
 import MaterialUpload from "@/components/MaterialUpload";
 import MaterialRowActions from "@/components/MaterialRowActions";
 
@@ -27,20 +27,20 @@ export default async function MaterialsAdmin({ searchParams }: { searchParams: {
   const here = mats.filter((m) => m.folder === folder);
   const urls = await Promise.all(here.map(materialUrl));
   const folderOpts = [
-    { value: COMMON, label: "공통 자료", group: "공통" },
+    { value: COMMON, label: "공통 자료 (쌤만 보기)", group: "공통" },
     ...units.map((u) => ({ value: u.id, label: `${u.id} · ${u.title}`, group: u.stage })),
   ];
-  const who = (m: Material) => (m.visible === "all" ? "전체 학생" : m.visible === "teacher" ? "쌤만 보기" : (m.student_ids ?? []).map((id) => names.get(id) ?? "?").join(", "));
+  const who = (m: Material) => (m.folder === COMMON || m.visible === "teacher" ? "쌤만 보기" : m.visible === "some" ? (m.student_ids ?? []).map((id) => names.get(id) ?? "?").join(", ") : "이 유닛 학생");
   return (
     <>
       <div>
-        <div className="label">STEP · 유닛 폴더에 올리면 학생 화면 '교재 폴더'와 숙제 안내 칸에 보여요</div>
+        <div className="label">유닛 폴더에 올리면 그 유닛을 하는 학생의 '교재 준비'에 바로 보여요 · 공통 자료는 쌤만 봐요</div>
         <h1 className="title">교재 폴더 <span className="small muted">파일 {mats.length}개</span></h1>
       </div>
       {error && <div className="card warn">교재 표가 아직 없어요. Supabase → SQL Editor에서 supabase/schema.sql을 다시 실행해 주세요.</div>}
       <div className="row" style={{ alignItems: "start", gap: 16 }}>
         <nav className="card col folders" aria-label="폴더">
-          <Link href={`/teacher/materials?f=${COMMON}`} className={folder === COMMON ? "on" : ""}>공통 자료 {counts.get(COMMON) ? <span className="small">{counts.get(COMMON)}</span> : null}</Link>
+          <Link href={`/teacher/materials?f=${COMMON}`} className={folder === COMMON ? "on" : ""}>공통 자료 · 쌤만 {counts.get(COMMON) ? <span className="small">{counts.get(COMMON)}</span> : null}</Link>
           {stages.map((s) => {
             const inS = units.filter((u) => u.stage === s);
             const n = inS.reduce((a, u) => a + (counts.get(u.id) ?? 0), 0);
@@ -64,10 +64,9 @@ export default async function MaterialsAdmin({ searchParams }: { searchParams: {
               <div key={m.id} className="file" style={{ flexWrap: "wrap" }}>
                 <span style={{ flex: 1, minWidth: 200 }}>
                   <a href={urls[i] ?? "#"} target="_blank" rel="noreferrer" style={{ fontWeight: 800 }}>{m.title}</a>
-                  {isFresh(m) && <span className="newdot">NEW</span>}
                   <span className="small muted" style={{ display: "block" }}>{kb(m.size)} · {m.created_at.slice(5, 10).replace("-", "/")} · {who(m)}</span>
                 </span>
-                <MaterialRowActions id={m.id} isNew={!!m.is_new} />
+                <MaterialRowActions id={m.id} />
               </div>
             ))}
           </section>
