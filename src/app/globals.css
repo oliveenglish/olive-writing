@@ -325,3 +325,14 @@ table.t td { padding: 11px 12px; border-top: 1px solid #e6e9df; vertical-align: 
 .folders a { display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 10px; text-decoration: none; color: var(--ink); font-size: 14px; }
 .folders a.on { background: var(--olive); color: #fff; font-weight: 800; }
 .folders summary { cursor: pointer; padding: 8px 10px; font-weight: 800; font-size: 14px; color: var(--head); }
+
+/* 쌤 공지 (학생 홈 맨 위) */
+.tnotice { display: flex; align-items: flex-start; gap: 12px; background: #fff; border: 2px solid var(--olive); border-radius: 18px; padding: 16px 18px; }
+.tnotice .spill { flex: 0 0 auto; }
+.tnotice-body { flex: 1; min-width: 0; white-space: pre-wrap; font-size: 16px; line-height: 1.7; color: var(--ink); }
+/* 공부 순서 (접어 두기) */
+.howto { margin-top: 4px; }
+.howto summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--muted); padding: 6px 2px; }
+.howto[open] summary { margin-bottom: 8px; }
+.howto .howlist { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 700px) { .howto .howlist { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

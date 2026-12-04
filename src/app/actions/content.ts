@@ -5,6 +5,7 @@ import { db } from "@/lib/supabase";
 import { getUnit } from "@/lib/content";
 import { cleanUrl } from "@/lib/zoom";
 import { COMMON, MAT_BUCKET } from "@/lib/materials";
+import { noticeId } from "@/lib/progress";
 
 /* ───── 영상 강의 · 숙제 안내 (유닛마다 하나) ───── */
 export async function saveGuide(unitId: string, _: { msg?: string; ok?: boolean } | undefined, fd: FormData): Promise<{ msg: string; ok: boolean }> {
@@ -27,6 +28,19 @@ export async function saveGuide(unitId: string, _: { msg?: string; ok?: boolean 
   revalidatePath("/teacher/videos");
   revalidatePath("/student");
   return { ok: true, msg: `${unitId} 저장했어요. 학생 홈 ③ 영상 강의 · 숙제 안내에 바로 보여요.` };
+}
+
+/* ───── 학생 공지 (학생 홈 맨 위 · 비우고 저장하면 내려가요) ───── */
+export async function saveNotice(_: { msg?: string; ok?: boolean } | undefined, fd: FormData): Promise<{ msg: string; ok: boolean }> {
+  const me = await requireTeacher();
+  const text = String(fd.get("notice") || "").trim().slice(0, 1000) || null;
+  const { error } = await db()
+    .from("unit_guides")
+    .upsert({ unit_id: noticeId(me.id), teacher_id: me.id, homework: text, updated_at: new Date().toISOString() }, { onConflict: "unit_id" });
+  if (error) return { ok: false, msg: "저장하지 못했어요: " + error.message };
+  revalidatePath("/teacher");
+  revalidatePath("/student");
+  return { ok: true, msg: text ? "공지를 올렸어요. 학생 홈 맨 위에 보여요." : "공지를 내렸어요." };
 }
 
 /* ───── 교재 폴더 ───── */

@@ -1,46 +1,6 @@
-import { requireStudent } from "@/lib/auth";
-import { unitOf } from "@/lib/progress";
-import { COMMON, folderName, isFresh, materialUrl, materialsFor } from "@/lib/materials";
-import { getUnit } from "@/lib/content";
-import StudentShell from "@/components/StudentShell";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-const kb = (n: number | null) => (!n ? "" : n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`);
-
-/** 교재 폴더: 쌤이 올린 워크북 · 자료 (지금 유닛 먼저) */
-export default async function MaterialsPage() {
-  const me = await requireStudent();
-  const unit = unitOf(me);
-  const mats = await materialsFor(me);
-  const urls = await Promise.all(mats.map(materialUrl));
-  const folders = Array.from(new Set(mats.map((m) => m.folder))).sort((a, b) => {
-    const rank = (f: string) => (f === unit.id ? -1e9 : f === COMMON ? 1e9 : -(getUnit(f)?.ord ?? 0));
-    return rank(a) - rank(b);
-  });
-  return (
-    <StudentShell me={me} on="folder" freshFiles={mats.filter(isFresh).length}>
-      <header className="shead"><h1>교재 폴더</h1></header>
-        {!mats.length && <div className="scard muted">아직 올라온 자료가 없어요.</div>}
-        {folders.map((f) => (
-          <section key={f} className="scard col">
-            <div className="row" style={{ justifyContent: "space-between" }}>
-              <b style={{ fontSize: 17, color: "var(--head)" }}>{folderName(f)}</b>
-              {f === unit.id && <span className="chip">지금 하는 유닛</span>}
-            </div>
-            <div className="col" style={{ gap: 8 }}>
-              {mats.map((m, i) => ({ m, url: urls[i] })).filter(({ m }) => m.folder === f).map(({ m, url }) => (
-                <a key={m.id} href={url ?? "#"} target="_blank" rel="noreferrer" className="file">
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <b>{m.title}</b>{isFresh(m) && <span className="newdot">NEW</span>}
-                    <span className="small muted" style={{ display: "block" }}>{kb(m.size)} · {m.created_at.slice(5, 10).replace("-", "/")} 올림</span>
-                  </span>
-                  <span className="go">열기</span>
-                </a>
-              ))}
-            </div>
-          </section>
-        ))}
-    </StudentShell>
-  );
+/** 예전 '교재 폴더' 주소 → 이번 유닛 '교재 준비'로 */
+export default function MaterialsPage() {
+  redirect("/student/prep");
 }

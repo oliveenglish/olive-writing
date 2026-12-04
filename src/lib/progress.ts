@@ -1,7 +1,7 @@
 /** 학생 진행 상황 (서버 전용) */
 import { db, BUCKET } from "./supabase";
 import { firstUnit, getUnit, setCount, type Unit } from "./content";
-import { SENT_ACTS, VIDEO_KEY, WORD_ACTS, sentKey, wordKey, type StepState } from "./steps";
+import { PREP_KEY, SENT_ACTS, VIDEO_KEY, WORD_ACTS, sentKey, wordKey, type StepState } from "./steps";
 
 export type Proof = {
   id: string;
@@ -105,6 +105,22 @@ export async function stepStates(studentId: string, unitId: string): Promise<Ste
   if (step7.status === "todo" && step6.status !== "done") step7 = { n: 7, status: "locked", note: "첨삭을 확인하면 열려요" };
 
   return [app(1, wordKeys, "w", WORD_ACTS), proof(2), step3, step4, proof(5), step6, step7];
+}
+
+/** 시작 전 '교재 준비' (7단계와 따로 · 번호 없이 맨 위) */
+export function prepState(checks: Map<string, unknown>): StepState {
+  return checks.has(PREP_KEY) ? { n: 0, status: "done", note: "준비 완료" } : { n: 0, status: "todo", note: "" };
+}
+
+/** 쌤 공지 (학생 홈 맨 위) · 따로 표를 만들지 않고 unit_guides의 'notice:쌤ID' 줄에 넣어요 */
+export const noticeId = (teacherId: string) => `notice:${teacherId}`;
+export async function noticeFor(student: { class_id: string | null }): Promise<{ text: string; at: string | null } | null> {
+  if (!student.class_id) return null;
+  const { data: c } = await db().from("classes").select("teacher_id").eq("id", student.class_id).maybeSingle();
+  if (!c) return null;
+  const { data, error } = await db().from("unit_guides").select("homework,updated_at").eq("unit_id", noticeId(c.teacher_id as string)).maybeSingle();
+  if (error || !data?.homework) return null;
+  return { text: data.homework as string, at: (data.updated_at as string) ?? null };
 }
 
 /** 쌤이 확인 · 첨삭했는데 학생이 아직 안 본 것 (지난 유닛 것도 포함) */

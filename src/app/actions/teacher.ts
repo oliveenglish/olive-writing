@@ -3,11 +3,9 @@ import { revalidatePath } from "next/cache";
 import { requireTeacher, studentEmail, studentPassword } from "@/lib/auth";
 import { db, BUCKET } from "@/lib/supabase";
 import { firstUnit, getUnit, nextUnit } from "@/lib/content";
-import { GROUPS } from "@/lib/steps";
 import { cleanUrl } from "@/lib/zoom";
 
-/** 수업 반 → 요일 (화 · 목 = [2,4] / 월 · 수 = [1,3]) */
-const daysOfGroup = (fd: FormData) => GROUPS.find((g) => g.key === String(fd.get("group") || ""))?.days ?? null;
+/* 월 · 수 / 화 · 목 수업 반은 쓰지 않아요 (2026-12 · 온라인 수업 없이 VOD + 첨삭으로 바뀜) */
 
 /* ───── 학생 ───── */
 export type MakeStudentState = { error?: string; made?: { name: string; username: string; pin: string } } | undefined;
@@ -20,7 +18,6 @@ export async function makeStudent(_: MakeStudentState, fd: FormData): Promise<Ma
   const username = String(fd.get("username") || "").trim().toLowerCase();
   const pin = String(fd.get("pin") || "").trim();
   const unit = String(fd.get("unit") || "");
-  const days = daysOfGroup(fd) ?? [2, 4];
   if (!name || !username || !pin) return { error: "이름 · 아이디 · PIN을 채워 주세요." };
   if (!/^[a-z0-9_]{3,20}$/.test(username)) return { error: "아이디는 영어 소문자 · 숫자 3~20자로 만들어요. (예: minji01)" };
   if (!/^\d{4}$/.test(pin)) return { error: "PIN은 숫자 4자리예요." };
@@ -45,7 +42,6 @@ export async function makeStudent(_: MakeStudentState, fd: FormData): Promise<Ma
     username,
     class_id: classId,
     current_unit: getUnit(unit)?.id ?? null,
-    class_days: days,
   });
   if (e2) {
     await db().auth.admin.deleteUser(created.user.id);
@@ -60,12 +56,10 @@ export async function saveStudent(studentId: string, fd: FormData) {
   await requireTeacher();
   const name = String(fd.get("name") || "").trim();
   const unit = getUnit(String(fd.get("unit") || ""));
-  const days = daysOfGroup(fd);
   const patch: Record<string, unknown> = {
     grade: String(fd.get("grade") || "").trim() || null,
     memo: String(fd.get("memo") || ""),
   };
-  if (days) patch.class_days = days;
   if (name) patch.name = name;
   if (unit) patch.current_unit = unit.id;
   // Zoom 칸은 화면에서 뺐어요 (칸이 있을 때만 저장 · 저장된 링크는 그대로 둬요)

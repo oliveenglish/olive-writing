@@ -6,10 +6,10 @@ import { logout } from "@/app/actions/auth";
 import BridgeMark from "./BridgeMark";
 
 type Key = "home" | "map" | "folder" | "history";
+/** 교재 폴더 메뉴는 뺐어요 — 이번 유닛 교재는 과제 맨 위 '교재 준비'에서 받아요 */
 const MENU: { k: Key; href: string; label: string }[] = [
   { k: "home", href: "/student", label: "홈 · 오늘 할 일" },
   { k: "map", href: "/student/map", label: "내 위치 · STEP 지도" },
-  { k: "folder", href: "/student/materials", label: "교재 폴더" },
   { k: "history", href: "/student/history", label: "지난 첨삭" },
 ];
 const TAB: Record<Key, string> = { home: "홈", map: "내 위치", folder: "교재 폴더", history: "지난 첨삭" };
@@ -24,7 +24,7 @@ const I = ({ k }: { k: Key }) => (
 );
 
 /** 학생 화면 틀: 컴퓨터는 왼쪽 메뉴, 휴대폰은 위 카드 + 아래 탭 (디자인 캔버스와 같은 모양) */
-export default async function StudentShell({ me, on, done, freshFiles = 0, children }: { me: Profile; on: Key; done?: number; freshFiles?: number; children: React.ReactNode }) {
+export default async function StudentShell({ me, on, done, children }: { me: Profile; on: Key; done?: number; freshFiles?: number; children: React.ReactNode }) {
   const unit = unitOf(me);
   const pos = positionOf(unit);
   const d = done ?? (await stepStates(me.id, unit.id)).filter((s) => s.status === "done").length;
@@ -46,7 +46,6 @@ export default async function StudentShell({ me, on, done, freshFiles = 0, child
           {MENU.map((m) => (
             <Link key={m.k} href={m.href} className={on === m.k ? "on" : ""}>
               {m.label}
-              {m.k === "folder" && freshFiles > 0 && <span className="newdot">NEW</span>}
             </Link>
           ))}
         </nav>

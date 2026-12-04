@@ -16,6 +16,15 @@ export const STEPS: Step[] = [
   { n: 6, type: "check", where: "첨삭", title: "쌤 첨삭 확인", sub: "내 사진과 쌤 첨삭본을 나란히 보고 왜 틀렸는지 확인", rule: "원본과 첨삭본을 비교해 틀린 이유를 찾아요" },
   { n: 7, type: "proof", where: "워크북", title: "다시 쓰기 인증", sub: "쌤 첨삭을 보고 다시 써서 사진 올리기", rule: "고친 글을 다시 써서 인증하면 유닛 끝!" },
 ];
+/** 시작 전 준비: 이번 유닛 교재(워크시트)를 받아 인쇄하기 · 7단계 번호는 그대로 두고 맨 위에 '준비'로 보여요 */
+export const PREP = { where: "준비", title: "교재 준비", sub: "이번 유닛 워크시트를 내려받아 인쇄하기", rule: "워크시트를 인쇄하고 필기구를 챙겨요" };
+export const PREP_KEY = "prep";
+
+/** ⑤ 숙제: 이번 유닛에서 한 워크시트 과제 (올리라고 알려 주는 문구에만 써요 · 칸은 없어요) */
+export const PROOF5_PARTS = ["문장 연습 1 · 2", "문장 쓰기", "영작 연습", "서술형 확장 1 · 2 · 3"];
+/** 인증 사진 최대 장수 (② · ⑤ · ⑦ 모두) */
+export const PROOF_MAX = 10;
+
 export const CIRCLED = ["", "①", "②", "③", "④", "⑤", "⑥", "⑦"];
 export const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 

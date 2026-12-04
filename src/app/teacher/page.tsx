@@ -6,6 +6,9 @@ import { stepStates, unitOf } from "@/lib/progress";
 import { allUnits } from "@/lib/content";
 import { CIRCLED, STEPS, type StepState } from "@/lib/steps";
 import MakeStudent from "@/components/MakeStudent";
+import NoticeForm from "@/components/NoticeForm";
+import { noticeId } from "@/lib/progress";
+import { mb, storageUsage } from "@/lib/storage";
 import { db } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +34,13 @@ export default async function Progress() {
     })
   );
   const host = headers().get("host");
-  const [pending, { data: g }] = await Promise.all([pendingCount(me.id), db().from("unit_guides").select("unit_id,video_url")]);
+  const [pending, { data: g }, { data: nt }, usage] = await Promise.all([
+    pendingCount(me.id),
+    db().from("unit_guides").select("unit_id,video_url"),
+    db().from("unit_guides").select("homework").eq("unit_id", noticeId(me.id)).maybeSingle(),
+    storageUsage(),
+  ]);
+  const pct = usage ? Math.min(100, Math.round((usage.used / usage.limit) * 100)) : 0;
   const withVideo = new Set(((g as { unit_id: string; video_url: string | null }[]) ?? []).filter((x) => x.video_url).map((x) => x.unit_id));
   const noVideo = Array.from(new Set(rows.map((r) => r.unit.id))).filter((id) => !withVideo.has(id));
   return (
@@ -44,6 +53,15 @@ export default async function Progress() {
         <Link href="/teacher/proofs" className="card col stat"><span className="small muted">확인 · 첨삭 대기</span><b style={{ color: pending ? "var(--red)" : undefined }}>{pending}</b></Link>
         <Link href="/teacher/videos" className="card col stat"><span className="small muted">학생이 하는 유닛 중 영상 없는 유닛</span><b>{noVideo.length}</b>{noVideo.length > 0 && <span className="small">{noVideo.slice(0, 4).join(" · ")}</span>}</Link>
         <Link href="/teacher/materials" className="card col stat"><span className="small muted">교재 폴더</span><b style={{ fontSize: 18 }}>워크북 올리기 →</b></Link>
+        {usage && (
+          <div className="card col stat">
+            <span className="small muted">저장 공간 (사진 · 교재)</span>
+            <b style={{ fontSize: 20, color: pct >= 80 ? "var(--red)" : undefined }}>{mb(usage.used)} <span className="small muted" style={{ fontWeight: 700 }}>/ {mb(usage.limit)} 사용</span></b>
+            <span className="pbar"><span style={{ width: `${Math.max(pct, 1)}%`, ...(pct >= 80 ? { background: "var(--red)" } : {}) }} /></span>
+            <span className="small muted">남은 공간 {mb(Math.max(0, usage.limit - usage.used))} · 인증 사진 {mb(usage.photos)} · 교재 {mb(usage.materials)}</span>
+            <span className="small muted" style={{ fontSize: 11.5 }}>* 학생 인증 사진은 최대 1개월만 보관해요.</span>
+          </div>
+        )}
       </div>
       <div className="tablebox">
         <table className="t">
@@ -69,6 +87,7 @@ export default async function Progress() {
         </table>
       </div>
       <div className="small muted">⑦ 다시 쓰기를 ✓ 확인하면 그 학생은 다음 유닛으로 넘어가요. 학생 이름을 누르면 유닛 · PIN을 바꿀 수 있어요.</div>
+      <NoticeForm text={(nt?.homework as string | null) ?? null} />
       <MakeStudent units={allUnits().map((u) => ({ id: u.id, title: u.title, stage: u.stage }))} siteUrl={host ? `https://${host}` : undefined} />
     </>
   );

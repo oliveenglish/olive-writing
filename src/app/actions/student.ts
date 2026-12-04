@@ -5,9 +5,9 @@ import { db, BUCKET } from "@/lib/supabase";
 import { getUnit } from "@/lib/content";
 import { latestProofs } from "@/lib/progress";
 
-const KEY = /^(w\d+-(flash|match|word|meaning)|s\d+-(shadow|chunk)|video)$/;
+const KEY = /^(w\d+-(flash|match|word|meaning)|s\d+-(shadow|chunk)|video|prep)$/;
 
-/** 앱 활동을 마치면 체크 (단어 학습 · 문장 연습 · ③ 영상 강의 다 봤어요) */
+/** 앱 활동을 마치면 체크 (단어 학습 · 문장 연습 · ③ 영상 강의 다 봤어요 · 교재 준비 완료) */
 export async function saveCheck(unitId: string, key: string, score?: number, total?: number) {
   const me = await requireStudent();
   if (!KEY.test(key) || !getUnit(unitId)) return;
