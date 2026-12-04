@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { correctProof } from "@/app/actions/teacher";
 
@@ -29,6 +29,13 @@ export default function MarkupForm({ proofId, photoUrl, oldMarkup, oldComment, r
   const [memo, setMemo] = useState<{ x: number; y: number; left: number; top: number } | null>(null);
   const [memoText, setMemoText] = useState("");
   const [drew, setDrew] = useState(false);
+  const memoBox = useRef<HTMLTextAreaElement>(null);
+  // 메모 칸이 열리면 바로 글자를 쓸 수 있게 (누른 직후의 마우스 동작이 끝난 다음에 포커스)
+  useEffect(() => {
+    if (!memo) return;
+    const t = setTimeout(() => memoBox.current?.focus(), 30);
+    return () => clearTimeout(t);
+  }, [memo]);
   const [comment, setComment] = useState(oldComment ?? "");
   const [busy, setBusy] = useState(false);
 
@@ -149,6 +156,8 @@ export default function MarkupForm({ proofId, photoUrl, oldMarkup, oldComment, r
             onPointerDown={(e) => {
               const p = pos(e);
               if (tool === "text") {
+                // 누른 뒤 마우스 동작이 메모 칸의 포커스를 빼앗지 않게
+                e.preventDefault();
                 if (memo) commitMemo();
                 setMemo({ x: p.x, y: p.y, left: p.left, top: p.top });
                 return;
@@ -171,14 +180,15 @@ export default function MarkupForm({ proofId, photoUrl, oldMarkup, oldComment, r
           />
           {memo && (
             <textarea
-              autoFocus
+              ref={memoBox}
               value={memoText}
+              onPointerDown={(e) => e.stopPropagation()}
               onChange={(e) => setMemoText(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); commitMemo(); }
                 if (e.key === "Escape") { setMemo(null); setMemoText(""); }
               }}
-              onBlur={commitMemo}
+              onBlur={() => { if (memoText.trim()) commitMemo(); }}
               rows={Math.max(1, memoText.split("\n").length)}
               placeholder="메모 쓰기"
               style={{ position: "absolute", left: memo.left, top: memo.top, minWidth: 160, maxWidth: "60%", font: "700 15px 'Noto Sans KR', sans-serif", color: PEN[textColor], background: "rgba(255,255,255,.95)", border: "2px solid #4CC3A8", borderRadius: 6, padding: "2px 6px", resize: "none", zIndex: 5 }}

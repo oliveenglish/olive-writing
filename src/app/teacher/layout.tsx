@@ -13,9 +13,15 @@ export default async function TeacherLayout({ children }: { children: React.Reac
       <nav className="tnav noprint" aria-label="쌤 메뉴">
         <div className="b">올리브 브릿지 라이팅<small>{me.name} · 쌤 화면</small></div>
         <TeacherNav pending={pending} />
-        <form action={logout} style={{ marginTop: "auto" }}><button className="btn ghost sm" style={{ width: "100%" }}>로그아웃</button></form>
       </nav>
-      <main className="tmain">{children}</main>
+      <main className="tmain">
+        {/* 로그아웃: 오른쪽 위 */}
+        <form action={logout} className="topme noprint">
+          <span>{me.name} 쌤</span>
+          <button className="btn ghost sm">로그아웃</button>
+        </form>
+        {children}
+      </main>
     </div>
   );
 }

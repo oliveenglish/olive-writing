@@ -49,12 +49,15 @@ export default async function StudentShell({ me, on, done, children }: { me: Pro
             </Link>
           ))}
         </nav>
-        <form action={logout} className="sme">
-          <span>{me.nickname || me.name}</span>
-          <button className="slogout">로그아웃</button>
-        </form>
       </aside>
-      <div className="smain">{children}</div>
+      <div className="smain">
+        {/* 로그아웃: 오른쪽 위 (컴퓨터 · 휴대폰 모두) */}
+        <form action={logout} className="topme">
+          <span>{me.nickname || me.name}</span>
+          <button className="btn ghost sm">로그아웃</button>
+        </form>
+        {children}
+      </div>
       <nav className="stabs" aria-label="앱 메뉴">
         {MENU.map((m) => (
           <Link key={m.k} href={m.href} className={on === m.k ? "on" : ""}>
