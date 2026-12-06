@@ -4,6 +4,17 @@ import { db } from "@/lib/supabase";
 import { allUnits, getUnit } from "@/lib/content";
 import type { Guide } from "@/lib/progress";
 import GuideForm from "@/components/GuideForm";
+import { thumbUrl, videoHost } from "@/lib/video";
+
+function Thumb({ url, title, warn }: { url: string; title: string | null; warn?: boolean }) {
+  const t = thumbUrl(url);
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="vthumb" title={title ?? "영상 열기"}>
+      {t ? <img src={t} alt="" loading="lazy" /> : <span className="vthumb-x">▶ {videoHost(url)}</span>}
+      <span className={`chip ${warn ? "warn" : ""}`}>{title || "올림"}</span>
+    </a>
+  );
+}
 
 export const dynamic = "force-dynamic";
 
@@ -44,8 +55,8 @@ export default async function VideosPage({ searchParams }: { searchParams: { sta
                 return (
                   <tr key={u.id} style={u.id === unit.id ? { background: "var(--tint)" } : undefined}>
                     <td><Link href={`/teacher/videos?unit=${encodeURIComponent(u.id)}`} style={{ fontWeight: 800, textDecoration: "none" }}>{u.id}</Link><div className="small muted">{u.title}</div></td>
-                    <td>{x?.video_url ? <span className="chip">올림{x.video_title ? ` · ${x.video_title}` : ""}</span> : <span className="muted">—</span>}</td>
-                    <td>{x?.video2_url ? <span className="chip warn">올림{x.video2_title ? ` · ${x.video2_title}` : ""}</span> : <span className="muted">—</span>}</td>
+                    <td>{x?.video_url ? <Thumb url={x.video_url} title={x.video_title} /> : <span className="muted">—</span>}</td>
+                    <td>{x?.video2_url ? <Thumb url={x.video2_url} title={x.video2_title ?? null} warn /> : <span className="muted">—</span>}</td>
                     <td>{x?.homework ? <span className="ok">✓</span> : <span className="muted">기본 문구</span>}</td>
                   </tr>
                 );

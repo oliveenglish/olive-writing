@@ -353,3 +353,7 @@ table.t td { padding: 11px 12px; border-top: 1px solid #e6e9df; vertical-align: 
 /* 영상 강의 입력 칸 (문법용 · 글쓰기용) */
 .vbox { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 10px; margin: 0; }
 .vbox legend { padding: 0 6px; }
+.vthumb { display: inline-flex; flex-direction: column; gap: 4px; text-decoration: none; max-width: 150px; }
+.vthumb img, .vthumb-x { width: 128px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: #0f2a3d; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 800; }
+.vthumb .chip { align-self: flex-start; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vprev { width: 100%; max-width: 320px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
