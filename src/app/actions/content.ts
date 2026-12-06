@@ -13,19 +13,24 @@ export async function saveGuide(unitId: string, _: { msg?: string; ok?: boolean 
   const me = await requireTeacher();
   if (!getUnit(unitId)) return { ok: false, msg: "유닛을 찾을 수 없어요." };
   const url = cleanUrl(fd.get("video_url"));
-  if (url === false) return { ok: false, msg: "영상 주소는 https:// 로 시작하는 주소를 붙여 넣어 주세요." };
+  const url2 = cleanUrl(fd.get("video2_url"));
+  if (url === false) return { ok: false, msg: "문법 영상 주소는 https:// 로 시작하는 주소를 붙여 넣어 주세요." };
+  if (url2 === false) return { ok: false, msg: "글쓰기 영상 주소는 https:// 로 시작하는 주소를 붙여 넣어 주세요." };
   const row = {
     unit_id: unitId,
     teacher_id: me.id,
     video_url: url,
     video_title: String(fd.get("video_title") || "").trim() || null,
     video_note: String(fd.get("video_note") || "").trim() || null,
+    video2_url: url2,
+    video2_title: String(fd.get("video2_title") || "").trim() || null,
+    video2_note: String(fd.get("video2_note") || "").trim() || null,
     homework: String(fd.get("homework") || "").trim() || null,
     must_watch: fd.get("must_watch") === "on",
     updated_at: new Date().toISOString(),
   };
   const { error } = await db().from("unit_guides").upsert(row, { onConflict: "unit_id" });
-  if (error) return { ok: false, msg: "저장하지 못했어요: " + error.message + " (Supabase에서 schema.sql을 다시 실행했는지 확인)" };
+  if (error) return { ok: false, msg: "저장하지 못했어요: " + error.message + (error.message.includes("video2") ? " → Supabase SQL Editor에서 글쓰기 영상 칸 추가 SQL을 먼저 실행해 주세요." : " (Supabase에서 schema.sql을 다시 실행했는지 확인)") };
   revalidatePath("/teacher/videos");
   revalidatePath("/student");
   return { ok: true, msg: `${unitId} 저장했어요. 학생 홈 ③ 영상 강의 · 숙제 안내에 바로 보여요.` };

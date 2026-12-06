@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireStudent } from "@/lib/auth";
-import { checksOf, feedbackText, guideOf, latestProofs, noticeFor, signedUrl, stepStates, unitOf, unseenFeedback } from "@/lib/progress";
+import { checksOf, feedbackText, guideOf, videosOf, latestProofs, noticeFor, signedUrl, stepStates, unitOf, unseenFeedback } from "@/lib/progress";
 import { getUnit, setCount, wordsOf } from "@/lib/content";
 import { NUM, ORDER, SENT_ACTS, STEPS, WORD_ACTS, circ, sentKey, stepInfo, wordKey, type StepState } from "@/lib/steps";
 import { embedUrl, materialsFor } from "@/lib/materials";
@@ -29,7 +29,7 @@ export default async function StudentHome() {
   const totalWords = wordsOf(unit.id).length;
   const p5 = proofs.get(5);
   const [p5Photo, p5Markup] = await Promise.all([signedUrl(p5?.photo_path), signedUrl(p5?.markup_path)]);
-  const video = embedUrl(guide?.video_url);
+  const vids = videosOf(guide);
   const unitMats = mats;
 
   const href = (n: number): string | null => {
@@ -146,16 +146,28 @@ export default async function StudentHome() {
           </section>
 
           <section id="video" className="scard col">
-            <div className="row" style={{ justifyContent: "space-between" }}><h2 className="sh2">③ 영상 강의</h2>{guide?.video_title && <span className="small muted">{guide.video_title}</span>}</div>
-            {video ? (
-              <div className="vid"><iframe src={video} title={guide?.video_title || "영상 강의"} allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen /></div>
-            ) : guide?.video_url ? (
-              <a href={guide.video_url} target="_blank" rel="noreferrer" className="btn ghost sm">영상 열기</a>
-            ) : (
-              <div className="bubble" style={{ background: "var(--soft)", color: "var(--muted)" }}>쌤이 이번 유닛 영상을 준비하고 있어요.</div>
-            )}
-            {guide?.video_note && <div className="small" style={{ lineHeight: 1.6 }}>{guide.video_note}</div>}
-            {guide?.video_url && <VideoDone unitId={unit.id} done={st.get(3)?.status === "done"} />}
+            <div className="row" style={{ justifyContent: "space-between" }}><h2 className="sh2">③ 영상 강의</h2>{vids.length > 1 && <span className="small muted">문법 → 글쓰기 순서로 봐요</span>}</div>
+            {!vids.length && <div className="bubble" style={{ background: "var(--soft)", color: "var(--muted)" }}>쌤이 이번 유닛 영상을 준비하고 있어요.</div>}
+            {vids.map((v, i) => {
+              const src = embedUrl(v.url);
+              const watched = checks.has(v.key) || checks.has("class1");
+              const last = i === vids.length - 1;
+              return (
+                <div key={v.key} className="col" style={{ gap: 8, ...(i ? { borderTop: "1px solid var(--line)", paddingTop: 12 } : {}) }}>
+                  <div className="row" style={{ gap: 6 }}>
+                    <span className={`chip ${v.kind === "글쓰기" ? "warn" : ""}`}>{vids.length > 1 ? `${i + 1}. ` : ""}{v.kind === "문법" ? "📘 문법" : "✍️ 글쓰기"}</span>
+                    {v.title && <b className="small">{v.title}</b>}
+                  </div>
+                  {src ? (
+                    <div className="vid"><iframe src={src} title={v.title || `${v.kind} 영상`} allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen /></div>
+                  ) : (
+                    <a href={v.url} target="_blank" rel="noreferrer" className="btn ghost sm">영상 열기</a>
+                  )}
+                  {v.note && <div className="small" style={{ lineHeight: 1.6 }}>{v.note}</div>}
+                  <VideoDone unitId={unit.id} k={v.key} done={watched} doneText={last ? "다 봤어요 ✓ 이제 ④ 문장 연습을 해요" : `${v.kind} 영상 다 봤어요 ✓ 다음 영상을 봐요`} />
+                </div>
+              );
+            })}
           </section>
 
           <section className="scard col">

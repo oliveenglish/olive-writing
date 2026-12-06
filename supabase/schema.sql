@@ -73,7 +73,10 @@ create table if not exists unit_guides (
   teacher_id uuid,
   video_url text,                      -- YouTube 일부 공개 · Vimeo 링크
   video_title text,
-  video_note text,                     -- 학생에게 보일 한 줄 설명
+  video_note text,                     -- 학생에게 보일 한 줄 설명  (video_* = 문법 영상)
+  video2_url text,                     -- 글쓰기 영상 (학생에게는 문법 영상 다음에 보여요)
+  video2_title text,
+  video2_note text,
   homework text,                       -- 학생 홈 '숙제 안내' 칸
   must_watch boolean default true,     -- 영상을 다 봐야 ④ 문장 연습이 열려요
   updated_at timestamptz default now()
@@ -99,6 +102,9 @@ alter table classes enable row level security;
 alter table profiles enable row level security;
 alter table app_checks enable row level security;
 alter table proofs enable row level security;
+alter table unit_guides add column if not exists video2_url text;
+alter table unit_guides add column if not exists video2_title text;
+alter table unit_guides add column if not exists video2_note text;
 alter table unit_guides enable row level security;
 alter table materials enable row level security;
 

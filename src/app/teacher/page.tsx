@@ -36,12 +36,12 @@ export default async function Progress() {
   const host = headers().get("host");
   const [pending, { data: g }, { data: nt }, usage] = await Promise.all([
     pendingCount(me.id),
-    db().from("unit_guides").select("unit_id,video_url"),
+    db().from("unit_guides").select("*"),
     db().from("unit_guides").select("unit_id,homework").in("unit_id", [noticeId(me.id), ...students.map((s) => studentNoticeId(s.id))]),
     storageUsage(),
   ]);
   const pct = usage ? Math.min(100, Math.round((usage.used / usage.limit) * 100)) : 0;
-  const withVideo = new Set(((g as { unit_id: string; video_url: string | null }[]) ?? []).filter((x) => x.video_url).map((x) => x.unit_id));
+  const withVideo = new Set(((g as { unit_id: string; video_url: string | null; video2_url?: string | null }[]) ?? []).filter((x) => x.video_url || x.video2_url).map((x) => x.unit_id));
   const noVideo = Array.from(new Set(rows.map((r) => r.unit.id))).filter((id) => !withVideo.has(id));
   return (
     <>

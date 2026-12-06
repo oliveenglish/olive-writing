@@ -17,14 +17,15 @@ export default async function VideosPage({ searchParams }: { searchParams: { sta
   const inStage = units.filter((u) => u.stage === stage);
   const { data, error } = await db().from("unit_guides").select("*");
   const guides = new Map(((data as Guide[]) ?? []).map((g) => [g.unit_id, g]));
-  const unit = picked ?? inStage.find((u) => !guides.get(u.id)?.video_url) ?? inStage[0];
+  const has = (id: string) => !!(guides.get(id)?.video_url || guides.get(id)?.video2_url);
+  const unit = picked ?? inStage.find((u) => !has(u.id)) ?? inStage[0];
   const g = guides.get(unit.id) ?? null;
-  const withVideo = inStage.filter((u) => guides.get(u.id)?.video_url).length;
-  const missingAll = units.filter((u) => !guides.get(u.id)?.video_url).length;
+  const withVideo = inStage.filter((u) => has(u.id)).length;
+  const missingAll = units.filter((u) => !has(u.id)).length;
   return (
     <>
       <div>
-        <div className="label">유닛마다 영상 1개 · 학생 과제 ③ 영상 강의에 자동으로 들어가요</div>
+        <div className="label">유닛마다 문법용 · 글쓰기용 영상 2개까지 · 학생 과제 ③ 영상 강의에 문법 → 글쓰기 순서로 들어가요</div>
         <h1 className="title">영상 강의 <span className="small muted">영상 없는 유닛 {missingAll}개</span></h1>
       </div>
       {error && <div className="card warn">영상 표가 아직 없어요. Supabase → SQL Editor에서 supabase/schema.sql을 다시 실행해 주세요.</div>}
@@ -36,14 +37,15 @@ export default async function VideosPage({ searchParams }: { searchParams: { sta
       <div className="side2" style={{ alignItems: "start" }}>
         <div className="tablebox">
           <table className="t" style={{ minWidth: 0 }}>
-            <thead><tr><th>유닛</th><th>영상</th><th>숙제 안내</th></tr></thead>
+            <thead><tr><th>유닛</th><th>📘 문법용</th><th>✍️ 글쓰기용</th><th>숙제 안내</th></tr></thead>
             <tbody>
               {inStage.map((u) => {
                 const x = guides.get(u.id);
                 return (
                   <tr key={u.id} style={u.id === unit.id ? { background: "var(--tint)" } : undefined}>
                     <td><Link href={`/teacher/videos?unit=${encodeURIComponent(u.id)}`} style={{ fontWeight: 800, textDecoration: "none" }}>{u.id}</Link><div className="small muted">{u.title}</div></td>
-                    <td>{x?.video_url ? <span className="chip">올림{x.video_title ? ` · ${x.video_title}` : ""}</span> : <span className="chip red">영상 없음</span>}</td>
+                    <td>{x?.video_url ? <span className="chip">올림{x.video_title ? ` · ${x.video_title}` : ""}</span> : <span className="muted">—</span>}</td>
+                    <td>{x?.video2_url ? <span className="chip warn">올림{x.video2_title ? ` · ${x.video2_title}` : ""}</span> : <span className="muted">—</span>}</td>
                     <td>{x?.homework ? <span className="ok">✓</span> : <span className="muted">기본 문구</span>}</td>
                   </tr>
                 );

@@ -1,7 +1,7 @@
 /** 학생 진행 상황 (서버 전용) */
 import { db, BUCKET } from "./supabase";
 import { firstUnit, getUnit, setCount, type Unit } from "./content";
-import { PREP_KEY, SENT_ACTS, VIDEO_KEY, WORD_ACTS, sentKey, wordKey, type StepState } from "./steps";
+import { PREP_KEY, SENT_ACTS, WORD_ACTS, sentKey, wordKey, type StepState } from "./steps";
 
 export type Proof = {
   id: string;
@@ -23,10 +23,23 @@ export type Guide = {
   video_url: string | null;
   video_title: string | null;
   video_note: string | null;
+  video2_url?: string | null;
+  video2_title?: string | null;
+  video2_note?: string | null;
   homework: string | null;
   must_watch: boolean | null;
   updated_at: string | null;
 };
+
+export type Vid = { key: "video" | "video2"; kind: "문법" | "글쓰기"; url: string; title: string | null; note: string | null };
+/** 이 유닛 영상: 문법 먼저, 글쓰기 다음 (올린 것만) */
+export function videosOf(g: Guide | null): Vid[] {
+  if (!g) return [];
+  const out: Vid[] = [];
+  if (g.video_url) out.push({ key: "video", kind: "문법", url: g.video_url, title: g.video_title, note: g.video_note });
+  if (g.video2_url) out.push({ key: "video2", kind: "글쓰기", url: g.video2_url, title: g.video2_title ?? null, note: g.video2_note ?? null });
+  return out;
+}
 
 /** 유닛 안내 (영상 강의 · 숙제 안내) — 쌤 '영상 강의' 메뉴에서 넣어요. 표가 아직 없으면 null */
 export async function guideOf(unitId: string): Promise<Guide | null> {
@@ -79,13 +92,19 @@ export async function stepStates(studentId: string, unitId: string): Promise<Ste
   };
 
   // ③ 영상 강의: 다 봤어요 (예전 수업 참석 체크 class1도 인정) · 영상이 없으면 건너뛰어요
-  const hasVideo = !!guide?.video_url;
-  const step3: StepState =
-    checks.has(VIDEO_KEY) || checks.has("class1")
-      ? { n: 3, status: "done", note: "다 봤어요" }
-      : hasVideo
-        ? { n: 3, status: "todo", note: guide?.video_title || "" }
-        : { n: 3, status: "done", note: "이번 유닛은 영상이 없어요" };
+  // 영상 2개(문법 · 글쓰기)면 둘 다 봐야 끝
+  const vids = videosOf(guide);
+  const hasVideo = vids.length > 0;
+  const seen = vids.filter((v) => checks.has(v.key));
+  const step3: StepState = checks.has("class1")
+    ? { n: 3, status: "done", note: "다 봤어요" }
+    : !hasVideo
+      ? { n: 3, status: "done", note: "이번 유닛은 영상이 없어요" }
+      : seen.length === vids.length
+        ? { n: 3, status: "done", note: "다 봤어요" }
+        : seen.length
+          ? { n: 3, status: "doing", note: vids.map((v) => `${v.kind} ${checks.has(v.key) ? "✓" : "남음"}`).join(" · ") }
+          : { n: 3, status: "todo", note: vids.map((v) => `${v.kind} 영상`).join(" → ") };
 
   // ④ 문장 연습: 영상을 꼭 봐야 하는 유닛이면 영상 뒤에 열려요
   let step4 = app(4, sentKeys, "s", SENT_ACTS);

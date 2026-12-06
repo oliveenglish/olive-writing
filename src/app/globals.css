@@ -349,3 +349,7 @@ table.t td { padding: 11px 12px; border-top: 1px solid #e6e9df; vertical-align: 
   .sshell .topme span { display: none; }
   .sshell .topme .btn { background: transparent; color: #9fd9cc; border-color: #2b4a60; min-height: 32px; }
 }
+
+/* 영상 강의 입력 칸 (문법용 · 글쓰기용) */
+.vbox { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.vbox legend { padding: 0 6px; }
