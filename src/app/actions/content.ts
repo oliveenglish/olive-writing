@@ -109,6 +109,22 @@ export async function deleteMaterial(id: string) {
   revalidatePath("/student/materials");
 }
 
+/** 교재를 다른 폴더로 옮기기 (파일은 그대로, 폴더 이름만 바꿔요) */
+export async function moveMaterial(id: string, folder: string) {
+  const me = await requireTeacher();
+  if (!okFolder(folder)) return;
+  const { data: cur } = await db().from("materials").select("visible").eq("id", id).eq("teacher_id", me.id).maybeSingle();
+  if (!cur) return;
+  const patch: { folder: string; visible?: string } = { folder };
+  if (folder === COMMON) patch.visible = "teacher";
+  else if (cur.visible === "teacher") patch.visible = "all"; // 공통 자료 → 유닛으로 옮기면 학생에게 보여요
+  await db().from("materials").update(patch).eq("id", id).eq("teacher_id", me.id);
+  revalidatePath("/teacher/materials");
+  revalidatePath("/student/materials");
+  revalidatePath("/student/prep");
+  revalidatePath("/student");
+}
+
 export async function toggleNewMaterial(id: string, on: boolean) {
   const me = await requireTeacher();
   await db().from("materials").update({ is_new: on }).eq("id", id).eq("teacher_id", me.id);

@@ -66,11 +66,11 @@ export default async function MaterialsAdmin({ searchParams }: { searchParams: {
                   <a href={urls[i] ?? "#"} target="_blank" rel="noreferrer" style={{ fontWeight: 800 }}>{m.title}</a>
                   <span className="small muted" style={{ display: "block" }}>{kb(m.size)} · {m.created_at.slice(5, 10).replace("-", "/")} · {who(m)}</span>
                 </span>
-                <MaterialRowActions id={m.id} />
+                <MaterialRowActions id={m.id} folder={m.folder} folders={folderOpts} />
               </div>
             ))}
           </section>
-          <MaterialUpload folders={folderOpts} folder={folder} students={students.map((s) => ({ id: s.id, name: s.name }))} />
+          <MaterialUpload key={folder} folders={folderOpts} folder={folder} students={students.map((s) => ({ id: s.id, name: s.name }))} />
         </div>
       </div>
     </>
