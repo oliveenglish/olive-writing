@@ -145,7 +145,7 @@ export default async function StudentHome() {
             <Link href="/student/words" className="btn sm">{st.get(1)?.status === "done" ? "다시 보기" : "단어 학습하러 가기"}</Link>
           </section>
 
-          <section id="video" className="scard col">
+          <section id="video" className={`scard col ${vids.length > 1 ? "vtall" : ""}`}>
             <div className="row" style={{ justifyContent: "space-between" }}><h2 className="sh2">③ 영상 강의</h2>{vids.length > 1 && <span className="small muted">문법 → 글쓰기 순서로 봐요</span>}</div>
             {!vids.length && <div className="bubble" style={{ background: "var(--soft)", color: "var(--muted)" }}>쌤이 이번 유닛 영상을 준비하고 있어요.</div>}
             {vids.map((v, i) => {
