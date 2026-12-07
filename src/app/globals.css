@@ -362,3 +362,14 @@ table.t td { padding: 11px 12px; border-top: 1px solid #e6e9df; vertical-align: 
 .vthumb img, .vthumb-x { width: 128px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: #0f2a3d; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 800; }
 .vthumb .chip { align-self: flex-start; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vprev { width: 100%; max-width: 320px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+
+/* 불러오는 중 */
+.loadwrap { display: flex; flex-direction: column; gap: 16px; padding: 24px; width: 100%; max-width: 1100px; margin: 0 auto; }
+.loadwrap.full { min-height: 100vh; background: var(--bg); }
+.loadbar { position: fixed; top: 0; left: 0; right: 0; height: 3px; overflow: hidden; z-index: 50; background: transparent; }
+.loadbar span { position: absolute; top: 0; left: -40%; width: 40%; height: 100%; background: var(--olive); animation: loadbar 1s ease-in-out infinite; }
+@keyframes loadbar { to { left: 100%; } }
+.loadcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.loadcard { height: 160px; border-radius: 18px; background: linear-gradient(90deg, #fff 0%, #f1f3ef 50%, #fff 100%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; box-shadow: 0 1px 0 var(--line); }
+.loadcard.short { height: 110px; }
+@keyframes shimmer { to { background-position: -200% 0; } }

@@ -14,7 +14,9 @@ export async function middleware(req: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  // 로그인 쿠키가 없으면 Supabase에 묻지 않고 바로 넘어가요
+  if (!req.cookies.getAll().some((c) => c.name.startsWith("sb-"))) return res;
+  await supabase.auth.getClaims();
   return res;
 }
 
