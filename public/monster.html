@@ -94,17 +94,17 @@ const shuffleNotSame = (a) => { if (a.length < 2) return [...a]; for (let k = 0;
 const SPK = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>';
 
 function say(t, rate) {
-  if (!("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  try { window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(t.replace(/\(.*?\)/g, ""));
   u.lang = "en-US"; u.rate = rate || 0.9;
-  speechSynthesis.speak(u);
+  window.speechSynthesis.speak(u); } catch (e) {}
 }
 
 /* 기록 (이 기기에만 저장) */
 const KEY = "monster-3.2-unit-" + unit;
-function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
-function save(rec) { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch {} }
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function save(rec) { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) {} }
 
 const ACTS = [
   { key: "flash", name: "단어 플래시 카드", desc: () => `단어 ${U.w.length}개 · 카드를 눌러 뜻 확인` },
@@ -129,7 +129,7 @@ function unitList() {
 }
 
 function home() {
-  speechSynthesis && speechSynthesis.cancel();
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
   const rec = load();
   header("순서대로 세 가지를 끝내고, 마지막 화면을 캡처해서 Sookje에 올려요");
   const nextIdx = ACTS.findIndex((a) => !rec[a.key]);
